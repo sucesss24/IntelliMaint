@@ -1,0 +1,251 @@
+
+.approvals-page {
+  width: 100%;
+  color: #f1f5f9;
+}
+
+.approvals-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 25px;
+}
+
+.approvals-heading h2 {
+  margin: 0 0 8px;
+  font-size: 23px;
+  color: #f8fafc;
+}
+
+.approvals-heading p,
+.approval-table-heading p {
+  margin: 0;
+  color: #94a3b8;
+  font-size: 13px;
+}
+
+.approval-refresh {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 15px;
+  background: #172033;
+  color: #e2e8f0;
+  border: 1px solid #334155;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.approval-refresh:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.approval-summary {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  padding: 20px;
+  margin-bottom: 22px;
+  background: #111827;
+  border: 1px solid #263449;
+  border-radius: 12px;
+  max-width: 300px;
+}
+
+.approval-summary-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 10px;
+  background: #172e50;
+  color: #60a5fa;
+}
+
+.approval-summary span {
+  color: #94a3b8;
+  font-size: 13px;
+}
+
+.approval-summary h2 {
+  margin: 5px 0 0;
+  font-size: 25px;
+  color: #f8fafc;
+}
+
+.approval-table-card {
+  background: #111827;
+  border: 1px solid #263449;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.approval-table-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px;
+  border-bottom: 1px solid #263449;
+  color: #94a3b8;
+}
+
+.approval-table-heading h3 {
+  color: #f8fafc;
+  margin: 0 0 7px;
+  font-size: 16px;
+}
+
+.approval-table-wrapper {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.approval-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.approval-table th {
+  padding: 15px 18px;
+  color: #94a3b8;
+  background: #151f30;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.approval-table td {
+  padding: 16px 18px;
+  border-top: 1px solid #263449;
+  color: #dbe4f0;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.approval-user,
+.approval-email {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.approval-user strong {
+  color: #f8fafc;
+}
+
+.approval-avatar {
+  width: 34px;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #1e3a5f;
+  color: #93c5fd;
+  border-radius: 50%;
+  font-weight: 700;
+}
+
+.approval-email {
+  color: #cbd5e1;
+}
+
+.pending-status {
+  padding: 5px 10px;
+  border-radius: 20px;
+  background: #3b2d16;
+  color: #fbbf24;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.approval-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.approval-actions button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 11px;
+  border-radius: 7px;
+  border: none;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.approval-actions button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.approve-button {
+  background: #123d30;
+  color: #4ade80;
+}
+
+.reject-button {
+  background: #451f28;
+  color: #f87171;
+}
+
+.approval-empty {
+  min-height: 200px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  padding: 25px;
+  color: #94a3b8;
+  text-align: center;
+}
+
+.approval-empty h3 {
+  margin: 0;
+  color: #e2e8f0;
+}
+
+.approval-empty p {
+  margin: 0;
+  font-size: 13px;
+}
+
+.approval-message {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 13px 15px;
+  margin-bottom: 18px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+.approval-message.success {
+  background: #123d30;
+  color: #4ade80;
+}
+
+.approval-message.error {
+  background: #451f28;
+  color: #f87171;
+}
+
+@media (max-width: 700px) {
+  .approvals-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .approval-table th,
+  .approval-table td {
+    padding: 12px;
+  }
+}
