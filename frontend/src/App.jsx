@@ -492,25 +492,53 @@ const navigation = [
   // UPDATE WORK ORDER STATUS
   // --------------------------------------------------
 
-  const handleUpdateWorkOrderStatus = async (
-    workOrderId,
-    newStatus
-  ) => {
-    try {
-      await API.patch(
-        `/api/work-orders/${workOrderId}/status`,
-        { status: newStatus }
+const handleUpdateWorkOrderStatus = async (
+  workOrderId,
+  newStatus
+) => {
+  try {
+    let workPerformed = "";
+
+    if (newStatus === "Completed") {
+      workPerformed = window.prompt(
+        "Enter the maintenance work performed:"
       );
 
-      await loadWorkOrders();
-      await loadDashboard();
-    } catch (error) {
-      window.alert(
-        error.response?.data?.detail ||
-          "Could not update work order status."
-      );
+      if (workPerformed === null) {
+        await loadWorkOrders();
+        return;
+      }
+
+      if (!workPerformed.trim()) {
+        window.alert("Maintenance description is required.");
+        await loadWorkOrders();
+        return;
+      }
     }
-  };
+
+    await API.patch(
+      `/api/work-orders/${workOrderId}/status`,
+      {
+        status: newStatus,
+        ...(newStatus === "Completed" && {
+          work_performed: workPerformed.trim(),
+        }),
+      }
+    );
+
+    await loadWorkOrders();
+    await loadDashboard();
+
+    window.alert("Work order status updated successfully.");
+  } catch (error) {
+    window.alert(
+      error.response?.data?.detail ||
+        "Could not update work order status."
+    );
+
+    await loadWorkOrders();
+  }
+};
 
   // --------------------------------------------------
   // USER DETAILS
@@ -771,85 +799,94 @@ const navigation = [
   // WORK ORDER TABLE
   // --------------------------------------------------
 
-  const renderWorkOrdersTable = () => (
-    <div className="table-card">
-      <div className="table-header">
-        <div>
-          <h3>Maintenance Work Orders</h3>
-          <span>Track and update maintenance activities</span>
-        </div>
-
-        <button
-          className="secondary-button"
-          onClick={loadWorkOrders}
-        >
-          <RefreshCw size={16} /> Refresh
-        </button>
+const renderWorkOrdersTable = () => (
+  <div className="table-card">
+    <div className="table-header">
+      <div>
+        <h3>Maintenance Work Orders</h3>
+        <span>Track and update maintenance activities</span>
       </div>
 
-      {workOrdersLoading ? (
-        <div className="empty-state">
-          <Clock3 size={30} />
-          <h3>Loading work orders...</h3>
-        </div>
-      ) : workOrdersError ? (
-        <div className="empty-state">
-          <AlertTriangle size={30} />
-          <p>{workOrdersError}</p>
-        </div>
-      ) : workOrders.length === 0 ? (
-        <div className="empty-state">
-          <ClipboardList size={35} />
-          <h3>No work orders available</h3>
-          <p>Create a work order to manage maintenance tasks.</p>
-        </div>
-      ) : (
-        <div style={{ overflowX: "auto" }}>
-          <table>
-            <thead>
-              <tr>
-                <th>Work Order</th>
-                <th>Asset ID</th>
-                <th>Priority</th>
-                <th>Status</th>
-              </tr>
-            </thead>
-
-            <tbody>
-              {workOrders.map((order) => (
-                <tr key={order.id}>
-                  <td>
-                    <strong>{order.title}</strong>
-                  </td>
-
-                  <td>{order.asset_id}</td>
-
-                  <td>{order.priority}</td>
-
-                  <td>
-                    <select
-                      className="work-order-status-select"
-                      value={order.status}
-                      onChange={(e) =>
-                        handleUpdateWorkOrderStatus(
-                          order.id,
-                          e.target.value
-                        )
-                      }
-                    >
-                      <option value="Pending">Pending</option>
-                      <option value="In Progress">In Progress</option>
-                      <option value="Completed">Completed</option>
-                    </select>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+      <button
+        className="secondary-button"
+        onClick={loadWorkOrders}
+      >
+        <RefreshCw size={16} /> Refresh
+      </button>
     </div>
-  );
+
+    {workOrdersLoading ? (
+      <div className="empty-state">
+        <Clock3 size={30} />
+        <h3>Loading work orders...</h3>
+      </div>
+    ) : workOrdersError ? (
+      <div className="empty-state">
+        <AlertTriangle size={30} />
+        <p>{workOrdersError}</p>
+      </div>
+    ) : workOrders.length === 0 ? (
+      <div className="empty-state">
+        <ClipboardList size={35} />
+        <h3>No work orders available</h3>
+        <p>Create a work order to manage maintenance tasks.</p>
+      </div>
+    ) : (
+      <div style={{ overflowX: "auto" }}>
+        <table>
+          <thead>
+            <tr>
+              <th>Work Order</th>
+              <th>Asset ID</th>
+              <th>Priority</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            {workOrders.map((order) => (
+              <tr key={order.id}>
+                <td>
+                  <strong>{order.title}</strong>
+                </td>
+
+                <td>{order.asset_id}</td>
+
+                <td>{order.priority}</td>
+
+<td>
+  {(() => {
+    const currentStatus = (order.status || "Pending").trim();
+
+    return (
+      <select
+        className="work-order-status-select"
+        value={currentStatus}
+        disabled={currentStatus === "Completed"}
+        onChange={(e) =>
+          handleUpdateWorkOrderStatus(
+            order.id,
+            e.target.value
+          )
+        }
+      >
+        <option value="Pending">Pending</option>
+        <option value="In Progress">In Progress</option>
+        <option value="Completed">Completed</option>
+      </select>
+    );
+  })()}
+</td>
+
+                
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    )}
+  </div>
+);
 
   // --------------------------------------------------
   // ASSET FORM

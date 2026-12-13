@@ -1,12 +1,11 @@
 
-from fastapi import APIRouter, Depends, HTTPException, Response
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
 
-
 from app.auth.permissions import require_roles
 from app.database import get_db
-from app.models import Asset, Prediction, WorkOrder
+from app.models import Asset, Prediction, WorkOrder, Alert
 from app.schemas.assets import AssetCreate, AssetResponse
 from app.schemas.prediction import SensorReadings
 
@@ -49,7 +48,7 @@ def create_asset(
         )
 
 
-# Get all assets
+# Get all active assets
 @router.get("/", response_model=list[AssetResponse])
 def get_assets(
     db: Session = Depends(get_db),
@@ -57,7 +56,12 @@ def get_assets(
         require_roles("Admin", "Maintenance Manager", "Technician")
     )
 ):
-    return db.query(Asset).order_by(Asset.id.desc()).all()
+    return (
+        db.query(Asset)
+        .filter(Asset.status == "active")
+        .order_by(Asset.id.desc())
+        .all()
+    )
 
 
 # Get a specific asset
@@ -69,7 +73,9 @@ def get_asset(
         require_roles("Admin", "Maintenance Manager", "Technician")
     )
 ):
-    asset = db.query(Asset).filter(Asset.id == asset_id).first()
+    asset = db.query(Asset).filter(
+        Asset.id == asset_id
+    ).first()
 
     if not asset:
         raise HTTPException(
@@ -80,14 +86,16 @@ def get_asset(
     return asset
 
 
-# Delete an asset (Admin only)
-@router.delete("/{asset_id}", status_code=204)
+# Soft delete an asset (Admin only)
+@router.delete("/{asset_id}")
 def delete_asset(
     asset_id: int,
     db: Session = Depends(get_db),
     current_user=Depends(require_roles("Admin"))
 ):
-    asset = db.query(Asset).filter(Asset.id == asset_id).first()
+    asset = db.query(Asset).filter(
+        Asset.id == asset_id
+    ).first()
 
     if not asset:
         raise HTTPException(
@@ -95,18 +103,30 @@ def delete_asset(
             detail="Asset not found"
         )
 
-    try:
-        db.delete(asset)
-        db.commit()
+    if asset.status == "inactive":
+        raise HTTPException(
+            status_code=400,
+            detail="Asset is already inactive"
+        )
 
-    except IntegrityError:
+    asset.status = "inactive"
+
+    try:
+        db.commit()
+        db.refresh(asset)
+
+        return {
+            "message": "Asset deactivated successfully",
+            "asset_id": asset.id,
+            "asset_name": asset.name,
+            "status": asset.status
+        }
+
+    except Exception:
         db.rollback()
         raise HTTPException(
-            status_code=409,
-            detail=(
-                "Cannot delete this asset because it has related "
-                "predictions or work orders."
-            )
+            status_code=500,
+            detail="Could not deactivate asset"
         )
 
 
@@ -120,12 +140,15 @@ def predict_and_save_asset(
         require_roles("Admin", "Maintenance Manager")
     )
 ):
-    asset = db.query(Asset).filter(Asset.id == asset_id).first()
+    asset = db.query(Asset).filter(
+        Asset.id == asset_id,
+        Asset.status == "active"
+    ).first()
 
     if not asset:
         raise HTTPException(
             status_code=404,
-            detail="Asset not found"
+            detail="Active asset not found"
         )
 
     sensor_data = readings.model_dump()
@@ -173,7 +196,7 @@ def predict_and_save_asset(
             detail="Maintenance recommendation service is temporarily unavailable"
         )
 
-    # Save prediction and RUL values in PostgreSQL
+    # Save prediction and create or update maintenance alert
     try:
         prediction = Prediction(
             asset_id=asset_id,
@@ -189,6 +212,44 @@ def predict_and_save_asset(
         )
 
         db.add(prediction)
+        db.flush()
+
+        # Create or update an alert when failure is predicted
+        if result["failure_predicted"]:
+
+            active_alert = (
+                db.query(Alert)
+                .filter(
+                    Alert.asset_id == asset_id,
+                    Alert.status.in_(
+                        ["Open", "Acknowledged"]
+                    )
+                )
+                .first()
+            )
+
+            message = (
+                "Immediate maintenance inspection required"
+                if result["risk_level"].lower() == "high"
+                else "Schedule preventive maintenance"
+            )
+
+            if active_alert:
+                active_alert.prediction_id = prediction.id
+                active_alert.risk_level = result["risk_level"]
+                active_alert.message = message
+
+            else:
+                alert = Alert(
+                    asset_id=asset_id,
+                    prediction_id=prediction.id,
+                    risk_level=result["risk_level"],
+                    message=message,
+                    status="Open"
+                )
+
+                db.add(alert)
+
         db.commit()
         db.refresh(prediction)
 
@@ -196,7 +257,7 @@ def predict_and_save_asset(
         db.rollback()
         raise HTTPException(
             status_code=500,
-            detail="Could not save asset prediction"
+            detail="Could not save asset prediction or maintenance alert"
         )
 
     result["maintenance_recommendation"] = recommendation
@@ -219,7 +280,9 @@ def get_asset_predictions(
         require_roles("Admin", "Maintenance Manager", "Technician")
     )
 ):
-    asset = db.query(Asset).filter(Asset.id == asset_id).first()
+    asset = db.query(Asset).filter(
+        Asset.id == asset_id
+    ).first()
 
     if not asset:
         raise HTTPException(
@@ -254,6 +317,7 @@ def get_asset_predictions(
             for p in predictions
         ]
     }
+
 
 # Get maintenance history for an asset
 @router.get("/{asset_id}/maintenance-history")
@@ -301,4 +365,3 @@ def get_asset_maintenance_history(
             for order in work_orders
         ]
     }
-

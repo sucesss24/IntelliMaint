@@ -133,7 +133,7 @@ def test_create_asset_success():
         headers=headers
     )
 
-    assert cleanup.status_code == 204
+    assert cleanup.status_code == 200
 
 
 def test_asset_rejects_whitespace_only_name():
@@ -184,7 +184,7 @@ def test_asset_fields_are_trimmed():
         headers=headers
     )
 
-    assert cleanup.status_code == 204
+    assert cleanup.status_code == 200
 
 
 def test_prediction_rejects_negative_sensor_readings():
@@ -312,7 +312,7 @@ def test_manager_can_create_asset():
         headers={"Authorization": f"Bearer {admin_token}"}
     )
 
-    assert cleanup.status_code == 204
+    assert cleanup.status_code == 200
 
 
 def test_manager_cannot_delete_asset():
@@ -329,29 +329,110 @@ def test_manager_cannot_delete_asset():
     assert response.status_code == 403
 
 
-def test_manager_can_generate_prediction():
+def test_manager_can_generate_prediction(monkeypatch):
+    from app.database import SessionLocal
+    from app.models import Prediction
+
     token = create_access_token({
         "sub": "2",
         "role": "Maintenance Manager"
     })
+    headers = {"Authorization": f"Bearer {token}"}
 
-    response = client.post(
-        "/api/assets/8/predict",
-        headers={"Authorization": f"Bearer {token}"},
-        json={
-            "temperature": 75,
-            "vibration": 4.5,
-            "pressure": 100,
-            "power": 12,
-            "runtime_hours": 5000
-        }
+    class FakePredictionService:
+        def predict(self, sensor_data):
+            return {
+                "failure_probability": 0.2,
+                "health_score": 80.0,
+                "risk_level": "low",
+                "remaining_useful_life_hours": 2400.0,
+                "remaining_useful_life_days": 100.0,
+                "failure_predicted": False
+            }
+
+    class FakeRecommendationService:
+        def generate_recommendation(
+            self, readings, prediction, asset_name
+        ):
+            return "Test maintenance recommendation"
+
+    monkeypatch.setattr(
+        "app.routes.assets.get_prediction_service",
+        lambda: FakePredictionService()
     )
 
-    # Temporary debugging output
-    print("STATUS:", response.status_code)
-    print("RESPONSE:", response.json())
+    monkeypatch.setattr(
+        "app.routes.assets.MaintenanceRecommendationService",
+        FakeRecommendationService
+    )
 
-    assert response.status_code == 200
+    asset_id = None
+    prediction_id = None
+
+    try:
+        # Create a temporary active asset
+        create_response = client.post(
+            "/api/assets/",
+            headers=headers,
+            json={
+                "name": "Pytest Prediction Test Pump",
+                "asset_type": "Industrial Pump",
+                "location": "Factory Test Area"
+            }
+        )
+
+        assert create_response.status_code == 201, create_response.text
+        asset_id = create_response.json()["id"]
+
+        # Generate prediction
+        response = client.post(
+            f"/api/assets/{asset_id}/predict",
+            headers=headers,
+            json={
+                "temperature": 75,
+                "vibration": 4.5,
+                "pressure": 100,
+                "power": 12,
+                "runtime_hours": 5000
+            }
+        )
+
+        assert response.status_code == 200, response.text
+
+        result = response.json()
+        prediction_id = result["prediction_id"]
+
+        assert result["asset_id"] == asset_id
+        assert result["prediction"]["failure_probability"] == 0.2
+        assert result["prediction"]["health_score"] == 80.0
+
+    finally:
+        # Remove the test prediction
+        if prediction_id is not None:
+            db = SessionLocal()
+            try:
+                db.query(Prediction).filter(
+                    Prediction.id == prediction_id
+                ).delete(synchronize_session=False)
+                db.commit()
+            finally:
+                db.close()
+
+        # Deactivate the temporary test asset
+        if asset_id is not None:
+            admin_token = create_access_token({
+                "sub": "1",
+                "role": "Admin"
+            })
+
+            cleanup = client.delete(
+                f"/api/assets/{asset_id}",
+                headers={
+                    "Authorization": f"Bearer {admin_token}"
+                }
+            )
+
+            assert cleanup.status_code == 200, cleanup.text
 
 
 def test_manager_can_view_assets():
