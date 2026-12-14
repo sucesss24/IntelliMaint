@@ -23,6 +23,7 @@ import {
   User,
   LogOut,
   X,
+  Sparkles,
 } from "lucide-react";
 import {
   ResponsiveContainer,
@@ -2047,9 +2048,21 @@ const renderWorkOrdersTable = () => (
                     </div>
                   </div>
 
-                  <p className="subtitle">
-                    Results are generated using the current predictive model.
-                  </p>
+                 <p className="subtitle">
+  Results are generated using the current predictive model.
+</p>
+
+<div className="table-card" style={{ marginTop: "20px" }}>
+  <h3>
+    <Sparkles size={20} style={{ marginRight: "8px" }} />
+    AI Maintenance Recommendation
+  </h3>
+
+  <p style={{ lineHeight: "1.8", whiteSpace: "pre-line" }}>
+    {predictionResult.maintenance_recommendation ||
+      "No maintenance recommendation is available."}
+  </p>
+</div>
                 </div>
               )}
 

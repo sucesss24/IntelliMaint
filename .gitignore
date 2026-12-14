@@ -33,3 +33,7 @@ build/
 # Temporary files
 *.tmp
 *.bak
+
+# Experimental candidate models
+backend/app/ml/asset_failure_model_candidate.pkl
+backend/app/ml/feature_names_candidate.pkl

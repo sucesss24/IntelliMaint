@@ -1,5 +1,6 @@
 
 import os
+import traceback
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -15,16 +16,23 @@ class MaintenanceRecommendationService:
 
     def __init__(self):
         self.client = None
-        self.model = "gemini-3.5-flash"
+        self.model = "gemini-3.8-flash"
 
         api_key = os.getenv("GEMINI_API_KEY")
 
-        # Gemini is optional. The application must work without it.
-        if api_key:
-            try:
-                self.client = genai.Client(api_key=api_key)
-            except Exception:
-                self.client = None
+        if not api_key:
+            print("GEMINI STATUS: API key not found.", flush=True)
+            return
+
+        try:
+            self.client = genai.Client(api_key=api_key)
+            print("GEMINI STATUS: Client initialized.", flush=True)
+
+        except Exception as exc:
+            print(
+                f"GEMINI CLIENT INITIALIZATION FAILED: {type(exc).__name__}: {exc}",
+                flush=True,
+            )
 
     def generate_recommendation(
         self,
@@ -33,18 +41,26 @@ class MaintenanceRecommendationService:
         asset_name: str = "Industrial Asset",
     ) -> str:
 
-        # Try Gemini first, if configured.
         if self.client is not None:
             try:
-                return self._generate_with_gemini(
+                recommendation = self._generate_with_gemini(
                     readings,
                     prediction,
                     asset_name,
                 )
-            except Exception:
-                pass
 
-        # Use a local recommendation if Gemini is unavailable.
+                print("GEMINI STATUS: AI recommendation generated.", flush=True)
+                return recommendation
+
+            except Exception as exc:
+                print(
+                    f"GEMINI API GENERATION FAILED: {type(exc).__name__}: {exc}",
+                    flush=True,
+                )
+                traceback.print_exc()
+
+        print("GEMINI STATUS: Using local fallback.", flush=True)
+
         return self._generate_fallback(
             readings,
             prediction,
@@ -63,9 +79,10 @@ class MaintenanceRecommendationService:
         explanation_text = "\n".join(
             [
                 (
-                    f"- {item['sensor']}: reading={item['reading']}, "
-                    f"effect={item['effect']}, "
-                    f"contribution={item['contribution']}"
+                    f"- {item.get('sensor', 'Unknown sensor')}: "
+                    f"reading={item.get('reading', 'Unavailable')}, "
+                    f"effect={item.get('effect', 'Unavailable')}, "
+                    f"contribution={item.get('contribution', 'Unavailable')}"
                 )
                 for item in explanation
             ]
