@@ -1,0 +1,13 @@
+venv/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.coverage
+htmlcov/
+.env
+.env.*
+*.log
+app/ml/asset_failure_dataset.csv
+app/ml/asset_failure_model_candidate.pkl
+app/ml/feature_names_candidate.pkl

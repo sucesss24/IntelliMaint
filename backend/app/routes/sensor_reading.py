@@ -7,6 +7,7 @@ from datetime import datetime, timezone, timedelta
 
 from fastapi import (
     APIRouter,
+    BackgroundTasks,
     Depends,
     HTTPException,
     Query,
@@ -35,6 +36,8 @@ from app.services.prediction_service import (
     get_prediction_service,
     ModelUnavailableError,
 )
+
+from app.services.websocket_manager import manager
 
 
 logger = logging.getLogger(__name__)
@@ -91,6 +94,7 @@ def create_sensor_response(reading, received_at):
 )
 def create_sensor_reading(
     reading_data: SensorReadingCreate,
+    background_tasks: BackgroundTasks,
     db: Session = Depends(get_db),
     current_user=Depends(
         require_roles(
@@ -151,7 +155,6 @@ def create_sensor_reading(
         db.flush()
 
         # Create or update maintenance alert
-        # Uses the selected 0.30 failure threshold
         if result["failure_predicted"]:
 
             active_alert = (
@@ -198,8 +201,28 @@ def create_sensor_reading(
                     reading_data.asset_id
                 )
 
+        # Commit database transaction
         db.commit()
         db.refresh(reading)
+
+        # Broadcast only after successful commit
+        background_tasks.add_task(
+            manager.broadcast,
+            {
+                "event": "sensor_reading_created",
+                "reading_id": reading.id,
+                "asset_id": reading.asset_id,
+                "prediction_id": prediction.id,
+                "risk_level": result["risk_level"],
+                "health_score": result["health_score"],
+                "failure_probability": result[
+                    "failure_probability"
+                ],
+                "timestamp": datetime.now(
+                    timezone.utc
+                ).isoformat(),
+            }
+        )
 
         return create_sensor_response(
             reading,
@@ -244,6 +267,7 @@ def create_sensor_reading(
 @router.post("/upload-csv")
 async def upload_sensor_readings_csv(
     file: UploadFile = File(...),
+    background_tasks: BackgroundTasks = None,
     db: Session = Depends(get_db),
     current_user=Depends(
         require_roles(
@@ -284,6 +308,7 @@ async def upload_sensor_readings_csv(
             )
 
         text_content = contents.decode("utf-8-sig")
+
         reader = csv.DictReader(
             io.StringIO(text_content)
         )
@@ -401,7 +426,6 @@ async def upload_sensor_readings_csv(
                 db.flush()
 
                 # Create or update maintenance alert
-                # Uses the selected 0.30 failure threshold
                 if result["failure_predicted"]:
 
                     active_alert = (
@@ -437,6 +461,7 @@ async def upload_sensor_readings_csv(
                             )
                         )
 
+                # Commit each valid CSV row
                 db.commit()
                 db.refresh(sensor_reading)
 
@@ -479,6 +504,21 @@ async def upload_sensor_readings_csv(
                     "row": row_number,
                     "error": str(exc),
                 })
+
+        # Broadcast one summary event after CSV processing
+        if success_count > 0 and background_tasks is not None:
+            background_tasks.add_task(
+                manager.broadcast,
+                {
+                    "event": "sensor_csv_uploaded",
+                    "filename": file.filename,
+                    "successful_rows": success_count,
+                    "failed_rows_count": len(failed_rows),
+                    "timestamp": datetime.now(
+                        timezone.utc
+                    ).isoformat(),
+                }
+            )
 
         return {
             "message": "CSV processing completed",

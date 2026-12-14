@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
-import UserApprovals from "./components/UserApprovals";
+import UserApprovals from "./components/UserApprovals";import { connectDashboardSocket } from "./services/websocket";
+
 
 import {
   LayoutDashboard,
@@ -277,6 +278,35 @@ const navigation = [
       setAlertsLoading(false);
     }
   };
+  // --------------------------------------------------
+// REAL-TIME DASHBOARD WEBSOCKET
+// --------------------------------------------------
+
+useEffect(() => {
+  if (!token) return;
+
+  const socket = connectDashboardSocket(
+    async (message) => {
+      console.log("Real-time dashboard event:", message);
+
+      await Promise.all([
+        loadAssets(),
+        loadDashboard(),
+        loadAlerts(),
+        loadWorkOrders(),
+      ]);
+    },
+    (status) => {
+      console.log("WebSocket status:", status);
+    }
+  );
+
+  return () => {
+    if (socket) {
+      socket.close();
+    }
+  };
+}, [token]);
 
   // --------------------------------------------------
   // LOAD WORK ORDERS

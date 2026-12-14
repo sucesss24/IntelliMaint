@@ -1,5 +1,5 @@
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, BackgroundTasks
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
 
@@ -18,14 +18,19 @@ from app.services.maintenance_recommendation import (
     MaintenanceRecommendationService,
 )
 
+from app.services.websocket_manager import manager
+
 
 router = APIRouter(prefix="/api/assets", tags=["Assets"])
 
 
 # Create a new asset
+
+# Create a new asset
 @router.post("/", response_model=AssetResponse, status_code=201)
 def create_asset(
     asset_data: AssetCreate,
+    background_tasks: BackgroundTasks,
     db: Session = Depends(get_db),
     current_user=Depends(
         require_roles("Admin", "Maintenance Manager")
@@ -37,6 +42,18 @@ def create_asset(
         db.add(asset)
         db.commit()
         db.refresh(asset)
+
+        # Notify connected dashboard clients
+        background_tasks.add_task(
+            manager.broadcast,
+            {
+                "event": "asset_created",
+                "asset_id": asset.id,
+                "asset_name": asset.name,
+                "asset_type": asset.asset_type,
+                "status": asset.status,
+            }
+        )
 
         return asset
 
@@ -135,6 +152,7 @@ def delete_asset(
 def predict_and_save_asset(
     asset_id: int,
     readings: SensorReadings,
+    background_tasks: BackgroundTasks,
     db: Session = Depends(get_db),
     current_user=Depends(
         require_roles("Admin", "Maintenance Manager")
@@ -259,6 +277,20 @@ def predict_and_save_asset(
             status_code=500,
             detail="Could not save asset prediction or maintenance alert"
         )
+
+    # Broadcast prediction event to connected dashboard clients
+    background_tasks.add_task(
+        manager.broadcast,
+        {
+            "event": "prediction_created",
+            "asset_id": asset.id,
+            "asset_name": asset.name,
+            "prediction_id": prediction.id,
+            "health_score": prediction.health_score,
+            "failure_probability": prediction.failure_probability,
+            "risk_level": prediction.risk_level,
+        }
+    )
 
     result["maintenance_recommendation"] = recommendation
 
