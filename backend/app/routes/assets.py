@@ -3,6 +3,7 @@ from fastapi import APIRouter, Depends, HTTPException, BackgroundTasks
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
 
+from app.services.websocket_manager import manager
 from app.auth.permissions import require_roles
 from app.database import get_db
 from app.models import Asset, Prediction, WorkOrder, Alert
@@ -18,19 +19,14 @@ from app.services.maintenance_recommendation import (
     MaintenanceRecommendationService,
 )
 
-from app.services.websocket_manager import manager
-
 
 router = APIRouter(prefix="/api/assets", tags=["Assets"])
 
 
 # Create a new asset
-
-# Create a new asset
 @router.post("/", response_model=AssetResponse, status_code=201)
 def create_asset(
     asset_data: AssetCreate,
-    background_tasks: BackgroundTasks,
     db: Session = Depends(get_db),
     current_user=Depends(
         require_roles("Admin", "Maintenance Manager")
@@ -42,18 +38,6 @@ def create_asset(
         db.add(asset)
         db.commit()
         db.refresh(asset)
-
-        # Notify connected dashboard clients
-        background_tasks.add_task(
-            manager.broadcast,
-            {
-                "event": "asset_created",
-                "asset_id": asset.id,
-                "asset_name": asset.name,
-                "asset_type": asset.asset_type,
-                "status": asset.status,
-            }
-        )
 
         return asset
 
@@ -82,7 +66,7 @@ def get_assets(
 
 
 # Get a specific asset
-@router.get("/{asset_id}", response_model=AssetResponse)
+@router.get("/{asset_id}")
 def get_asset(
     asset_id: int,
     db: Session = Depends(get_db),
@@ -268,6 +252,7 @@ def predict_and_save_asset(
 
                 db.add(alert)
 
+        # Commit prediction and alert changes
         db.commit()
         db.refresh(prediction)
 
@@ -278,11 +263,12 @@ def predict_and_save_asset(
             detail="Could not save asset prediction or maintenance alert"
         )
 
-    # Broadcast prediction event to connected dashboard clients
+    # Broadcast the event after successful database commit
+    # This triggers automatic dashboard refresh through WebSocket
     background_tasks.add_task(
         manager.broadcast,
         {
-            "event": "prediction_created",
+            "event": "prediction_generated",
             "asset_id": asset.id,
             "asset_name": asset.name,
             "prediction_id": prediction.id,
