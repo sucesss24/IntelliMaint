@@ -1,4 +1,4 @@
-﻿# IntelliMaint - AI-Powered Asset Health Prediction and Predictive Maintenance
+﻿# IntelliMaint – AI-Powered Asset Health Prediction and Predictive Maintenance
 
 ## 1. Project Overview
 
@@ -131,7 +131,7 @@ A Random Forest Regressor estimates remaining useful life in hours and days.
 The current synthetic-data evaluation produced:
 
 - MAE: 115.74 hours
-- RÂ²: 0.9576
+- R²: 0.9576
 
 These results reflect the synthetic dataset and do not establish real-world equipment accuracy.
 
@@ -139,36 +139,36 @@ These results reflect the synthetic dataset and do not establish real-world equi
 
 ```text
 IntelliMaint/
-â”œâ”€â”€ backend/
-â”‚   â”œâ”€â”€ app/
-â”‚   â”‚   â”œâ”€â”€ auth/
-â”‚   â”‚   â”œâ”€â”€ ml/
-â”‚   â”‚   â”œâ”€â”€ models/
-â”‚   â”‚   â”œâ”€â”€ routes/
-â”‚   â”‚   â”œâ”€â”€ schemas/
-â”‚   â”‚   â”œâ”€â”€ services/
-â”‚   â”‚   â”œâ”€â”€ simulator/
-â”‚   â”‚   â”œâ”€â”€ database.py
-â”‚   â”‚   â””â”€â”€ main.py
-â”‚   â”œâ”€â”€ tests/
-â”‚   â”œâ”€â”€ init_db.py
-â”‚   â”œâ”€â”€ generate_failure_dataset.py
-â”‚   â”œâ”€â”€ evaluate_failure_model.py
-â”‚   â”œâ”€â”€ train_rul_model.py
-â”‚   â””â”€â”€ requirements.txt
-â”‚
-â”œâ”€â”€ frontend/
-â”‚   â”œâ”€â”€ src/
-â”‚   â”‚   â”œâ”€â”€ components/
-â”‚   â”‚   â”œâ”€â”€ services/
-â”‚   â”‚   â”œâ”€â”€ App.jsx
-â”‚   â”‚   â””â”€â”€ App.css
-â”‚   â”œâ”€â”€ package.json
-â”‚   â””â”€â”€ package-lock.json
-â”‚
-â”œâ”€â”€ .env.example
-â”œâ”€â”€ .gitignore
-â””â”€â”€ README.md
+├── backend/
+│   ├── app/
+│   │   ├── auth/
+│   │   ├── ml/
+│   │   ├── models/
+│   │   ├── routes/
+│   │   ├── schemas/
+│   │   ├── services/
+│   │   ├── simulator/
+│   │   ├── database.py
+│   │   └── main.py
+│   ├── tests/
+│   ├── init_db.py
+│   ├── generate_failure_dataset.py
+│   ├── evaluate_failure_model.py
+│   ├── train_rul_model.py
+│   └── requirements.txt
+│
+├── frontend/
+│   ├── src/
+│   │   ├── components/
+│   │   ├── services/
+│   │   ├── App.jsx
+│   │   └── App.css
+│   ├── package.json
+│   └── package-lock.json
+│
+├── .env.example
+├── .gitignore
+└── README.md
 ```
 
 ## 8. Installation and Setup
@@ -183,13 +183,13 @@ IntelliMaint/
 ### Step 1: Clone the Repository
 
 ```bash
-git clone <your-repository-url>
+git clone https://github.com/sucesss24/IntelliMaint.git
 cd IntelliMaint
 ```
 
 ### Step 2: Configure Environment Variables
 
-Create a backend environment file by copying the example:
+Create a backend environment file by copying the example.
 
 **Windows PowerShell:**
 
@@ -279,13 +279,9 @@ From the backend directory:
 python -m uvicorn app.main:app --reload
 ```
 
-Backend URL:
+Backend URL: http://127.0.0.1:8000
 
-http://127.0.0.1:8000
-
-API documentation:
-
-http://127.0.0.1:8000/docs
+API documentation: http://127.0.0.1:8000/docs
 
 ### Step 7: Frontend Setup
 
@@ -313,9 +309,7 @@ If PowerShell blocks the npm script, use:
 npm.cmd run dev
 ```
 
-Frontend URL:
-
-http://localhost:5173
+Frontend URL: http://localhost:5173
 
 ## 9. Running Tests
 
@@ -324,7 +318,7 @@ The backend test suite uses Pytest and FastAPI's test client.
 Install the testing dependencies if they are not already installed:
 
 ```powershell
-python -m pip install pytest httpx2
+python -m pip install pytest httpx
 ```
 
 From the backend directory, run:
@@ -333,7 +327,7 @@ From the backend directory, run:
 python -m pytest -v
 ```
 
-Current verified backend test results:
+**Previously verified backend test results:**
 
 - 33 tests passed.
 - Authentication and authorization tests.
@@ -371,5 +365,3 @@ Detailed endpoint documentation is available through Swagger UI at `/docs`.
 ## 12. Conclusion
 
 IntelliMaint combines machine learning, explainable AI, and generative AI to support predictive maintenance in industrial environments. It provides equipment health monitoring, failure risk prediction, useful-life estimation, intelligent recommendations, and maintenance workflow management through a unified full-stack application.
-
-
